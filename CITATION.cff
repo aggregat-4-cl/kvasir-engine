@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use KVASIR Engine or the HOLLE Math Kernel, please cite this software."
+type: software
+title: "KVASIR Engine — HOLLE Math Kernel + Rattle Runtime (Hipatia certified)"
+version: "1.1 — KV-Cache & Rydberg Precision"
+date-released: "2026-12-25"
+license: Apache-2.0
+authors:
+  - name: "Aggregat 4 (Chile)"
+repository-code: "https://github.com/aggregat-4-cl/kvasir-engine"
+keywords:
+  - inference
+  - gguf
+  - tetrahedral-mesh
+  - rydberg-blocking
+  - no-std
+  - x86-64
+  - windows
+  - linux
+  - hipatia
+  - formal-verification
+  - othila-aios
+abstract: >-
+  KVASIR Engine v1.1 — KV-Cache & Rydberg Precision is a local GGUF inference
+  runtime composed of the
+  no_std x86-64 HOLLE Math Kernel (liquid tetrahedral mesh, adaptive Rydberg
+  blocking, .holle_tetra cache) and four Rattle runtime modules certified by
+  hipatia 1.0.0 with formal proof certificates. It ships an Othila AIOS HUD,
+  an OpenAI-compatible HTTP API with token-by-token SSE generation, a
+  TrueColor interactive CLI with live metrics, an official hardware benchmark,
+  and static Linux ELF64 and Windows PE32+ (rattle-elf2exe) artifacts.

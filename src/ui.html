@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>KVASIR ENGINE // OTHILA AIOS</title>
+<style>
+:root{
+  --bg:#03060A;
+  --panel:rgba(5, 13, 22, 0.86);
+  --cyan:#00E5FF;
+  --cyan2:#008394;
+  --white:#F0F6FC;
+  --steel:#6E859B;
+  --green:#00E676;
+  --line:rgba(0, 229, 255, 0.35);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#03060A;color:#F0F6FC;}
+body{font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased;}
+#mesh{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block;}
+.hud{position:relative;z-index:1;display:grid;grid-template-rows:48px 1fr;height:100vh;width:100vw;overflow:hidden;}
+
+header.topbar{
+  height:48px;min-height:48px;max-height:48px;
+  display:flex;align-items:center;gap:14px;padding:0 16px;
+  background:rgba(5, 13, 22, 0.86);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(0, 229, 255, 0.35);
+  box-shadow:0 0 12px rgba(0, 229, 255, 0.14);
+  position:relative;z-index:5;
+}
+.iso{height:28px;width:auto;display:block;mix-blend-mode:screen;flex:0 0 auto;}
+.top-title{
+  margin:0;font-size:14px;font-weight:500;text-transform:uppercase;
+  letter-spacing:0.28em;color:#F0F6FC;white-space:nowrap;
+}
+.badge{
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:10px;
+  color:#6E859B;border:1px solid rgba(0, 131, 148, 0.6);border-radius:2px;
+  padding:3px 7px;letter-spacing:0.08em;white-space:nowrap;
+}
+.sys-status{
+  margin-left:auto;display:flex;align-items:center;gap:7px;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:11px;
+  letter-spacing:0.08em;color:#00E676;white-space:nowrap;
+}
+.sys-status .led{width:7px;height:7px;border-radius:50%;background:#00E676;box-shadow:0 0 8px rgba(0, 230, 118, 0.75);display:inline-block;}
+.sys-status.warn{color:#FFB300;}
+.sys-status.warn .led{background:#FFB300;box-shadow:0 0 8px rgba(255, 179, 0, 0.7);}
+
+button{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;}
+.btn{
+  background:rgba(0, 229, 255, 0.06);border:1px solid #00E5FF;color:#00E5FF;
+  border-radius:2px;padding:6px 10px;cursor:pointer;font-size:10px;
+  text-transform:uppercase;letter-spacing:0.12em;white-space:nowrap;
+  transition:background 0.12s ease,box-shadow 0.12s ease,color 0.12s ease;
+}
+.btn:hover{background:rgba(0, 229, 255, 0.14);box-shadow:0 0 12px rgba(0, 229, 255, 0.14);}
+.btn:active{background:rgba(0, 229, 255, 0.22);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;box-shadow:none;}
+.btn.small{padding:4px 7px;font-size:9px;letter-spacing:0.08em;}
+.btn.dim{color:#6E859B;border-color:rgba(110, 133, 155, 0.65);background:rgba(110, 133, 155, 0.05);}
+.btn.dim:hover{color:#F0F6FC;border-color:#F0F6FC;box-shadow:0 0 12px rgba(0, 229, 255, 0.14);}
+
+.main-grid{
+  display:grid;grid-template-columns:300px 1fr 310px;gap:12px;padding:12px;
+  height:calc(100vh - 48px);min-height:0;overflow:hidden;
+}
+.panel{
+  background:rgba(5, 13, 22, 0.86);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(0, 229, 255, 0.35);border-radius:2px;
+  position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  box-shadow:0 0 12px rgba(0, 229, 255, 0.14);
+}
+.panel::before,.panel::after{
+  content:'';position:absolute;width:6px;height:6px;border-color:#00E5FF;
+  border-style:solid;z-index:4;pointer-events:none;
+}
+.panel::before{top:-1px;left:-1px;border-width:1px 0 0 1px;}
+.panel::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;}
+
+.panel-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 12px;border-bottom:1px solid rgba(0, 131, 148, 0.35);
+  font-size:11px;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;
+  color:#008394;flex:0 0 auto;
+}
+.panel-head .head-tag{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:9px;letter-spacing:0.1em;color:#6E859B;text-transform:none;}
+.scroll{overflow-y:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:#008394 #03060A;}
+.scroll::-webkit-scrollbar,.history::-webkit-scrollbar,.modal::-webkit-scrollbar{width:6px;height:6px;}
+.scroll::-webkit-scrollbar-track,.history::-webkit-scrollbar-track,.modal::-webkit-scrollbar-track{background:#03060A;}
+.scroll::-webkit-scrollbar-thumb,.history::-webkit-scrollbar-thumb,.modal::-webkit-scrollbar-thumb{background:#008394;border-radius:0;}
+
+.mono{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:13px;line-height:1.55;}
+.micro{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:10px;line-height:1.55;}
+.label{
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:9px;
+  letter-spacing:0.14em;text-transform:uppercase;color:#6E859B;margin-bottom:5px;
+}
+.vault-section{padding:12px;border-bottom:1px solid rgba(0, 131, 148, 0.22);}
+.vault-section:last-child{border-bottom:0;}
+.field-row{display:flex;gap:6px;align-items:stretch;}
+.path-input,textarea,input[type=text]{
+  flex:1;min-width:0;background:rgba(0, 0, 0, 0.42);
+  border:1px solid rgba(0, 229, 255, 0.24);border-radius:2px;color:#F0F6FC;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:11px;
+  padding:6px 7px;outline:none;
+}
+.path-input:focus,textarea:focus{border-color:#00E5FF;box-shadow:0 0 12px rgba(0, 229, 255, 0.14);}
+.path-input::placeholder,textarea::placeholder{color:#6E859B;opacity:0.75;}
+.btn-row{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;}
+
+.cache-badge{
+  margin-top:9px;display:inline-flex;align-items:center;gap:7px;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:10px;
+  letter-spacing:0.08em;padding:6px 8px;border-radius:2px;border:1px solid;
+  text-transform:uppercase;
+}
+.cache-badge .dot{width:6px;height:6px;border-radius:50%;display:inline-block;background:currentColor;}
+.cache-badge.hit{color:#00E676;border-color:rgba(0, 230, 118, 0.55);background:rgba(0, 230, 118, 0.07);}
+.cache-badge.cold{color:#FFB300;border-color:rgba(255, 179, 0, 0.55);background:rgba(255, 179, 0, 0.07);}
+
+.active-card{
+  margin-top:8px;font-family:'JetBrains Mono','Fira Code','Consolas',monospace;
+  font-size:11px;color:#F0F6FC;background:rgba(0, 229, 255, 0.05);
+  border-left:2px solid #00E5FF;padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.active-card .k{color:#6E859B;}
+
+.seg{
+  display:grid;grid-template-columns:repeat(4,1fr);border:1px solid rgba(0, 131, 148, 0.5);
+  border-radius:2px;overflow:hidden;background:rgba(0, 0, 0, 0.25);
+}
+.seg button{
+  background:transparent;border:0;border-right:1px solid rgba(0, 131, 148, 0.3);
+  color:#6E859B;font-size:9px;padding:7px 1px;letter-spacing:0.04em;cursor:pointer;
+  text-transform:uppercase;transition:color 0.12s ease,background 0.12s ease;
+}
+.seg button:last-child{border-right:0;}
+.seg button:hover{color:#F0F6FC;}
+.seg button.active{
+  color:#00E5FF;background:rgba(0, 229, 255, 0.12);
+  box-shadow:inset 0 0 0 1px #00E5FF;
+}
+.seg.seg2{grid-template-columns:repeat(2,1fr);}
+select.path-input{
+  cursor:pointer;flex:1;min-width:0;
+  background:rgba(0, 0, 0, 0.42);
+  border:1px solid rgba(0, 229, 255, 0.24);border-radius:2px;color:#F0F6FC;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:11px;
+  padding:6px 7px;outline:none;
+  appearance:none;-webkit-appearance:none;
+}
+select.path-input:focus{border-color:#00E5FF;box-shadow:0 0 12px rgba(0, 229, 255, 0.14);}
+select.path-input option{background:#050D16;color:#F0F6FC;}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+.dl-progress{display:none;margin-top:9px;}
+.dl-progress.active{display:block;}
+.dl-bar{height:6px;border:1px solid rgba(0, 229, 255, 0.35);border-radius:2px;background:rgba(0, 0, 0, 0.42);overflow:hidden;}
+.dl-fill{height:100%;width:0%;background:#00E5FF;box-shadow:0 0 8px rgba(0, 229, 255, 0.5);transition:width 0.25s ease;}
+.dl-meta{display:flex;justify-content:space-between;margin-top:4px;color:#6E859B;font-size:9px;letter-spacing:0.06em;}
+.dl-meta .pct{color:#00E5FF;}
+
+.slider-row{display:block;margin-bottom:13px;}
+.slider-row:last-child{margin-bottom:0;}
+.slider-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px;}
+.slider-head .label{margin-bottom:0;}
+.slider-val{
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:11px;
+  color:#00E5FF;text-align:right;min-width:42px;
+}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:2px;background:#00E5FF;
+  border-radius:0;outline:none;margin:7px 0 2px 0;cursor:pointer;padding:0;border:0;
+}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:#00E5FF;border-radius:0;}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:10px;height:10px;background:#00E5FF;
+  border:1px solid #00E5FF;border-radius:0;margin-top:-4px;cursor:pointer;
+  box-shadow:0 0 8px rgba(0, 229, 255, 0.35);
+}
+input[type=range]::-moz-range-track{height:2px;background:#00E5FF;border:0;}
+input[type=range]::-moz-range-thumb{
+  width:10px;height:10px;background:#00E5FF;border:1px solid #00E5FF;border-radius:0;cursor:pointer;
+}
+
+/* Center terminal */
+.panel.terminal .panel-head{color:#00E5FF;}
+.history{
+  flex:1;min-height:0;overflow-y:auto;padding:16px 18px;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:13px;line-height:1.55;
+  scrollbar-width:thin;scrollbar-color:#008394 #03060A;
+}
+.welcome{color:#6E859B;margin-bottom:18px;font-size:12px;}
+.welcome .accent{color:#00E5FF;}
+.turn{margin-bottom:17px;}
+.turn.user{color:#F0F6FC;}
+.prompt-prefix{color:#00E5FF;font-weight:600;margin-right:8px;white-space:nowrap;}
+.user-text{white-space:pre-wrap;word-break:break-word;}
+.assistant-head{
+  display:flex;align-items:center;gap:8px;margin-bottom:5px;
+  font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#008394;
+}
+.assistant-head .diamond{color:#00E5FF;}
+.assistant-head .rule{flex:1;height:1px;background:rgba(0, 131, 148, 0.35);}
+.assistant-body{
+  padding-left:12px;border-left:1px solid rgba(0, 131, 148, 0.28);
+  color:#F0F6FC;white-space:pre-wrap;word-break:break-word;
+}
+.assistant-body.streaming::after{content:'▌';color:#00E5FF;animation:blink 0.8s steps(1) infinite;}
+@keyframes blink{50%{opacity:0;}}
+.assistant-foot{margin-top:6px;color:#6E859B;font-size:10px;letter-spacing:0.06em;}
+.code-block{
+  margin:8px 0;border:1px solid rgba(0, 229, 255, 0.25);border-left:2px solid #00E5FF;
+  border-radius:2px;background:rgba(0, 0, 0, 0.42);overflow:hidden;
+}
+.code-head{
+  display:flex;align-items:center;justify-content:space-between;padding:4px 8px;
+  border-bottom:1px solid rgba(0, 131, 148, 0.3);font-size:9px;letter-spacing:0.16em;
+  color:#6E859B;text-transform:uppercase;
+}
+.code-block pre{
+  margin:0;padding:8px 10px;overflow-x:auto;white-space:pre;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:12px;line-height:1.5;
+  color:#F0F6FC;
+}
+.error-line{color:#FFB300;font-size:11px;}
+
+.composer{
+  border-top:1px solid rgba(0, 229, 255, 0.35);padding:10px 12px 8px 12px;
+  background:rgba(3, 6, 10, 0.58);display:flex;flex-direction:column;gap:7px;flex:0 0 auto;
+}
+.composer-row{display:flex;gap:8px;align-items:flex-start;}
+.composer-prefix{
+  color:#00E5FF;font-family:'JetBrains Mono','Fira Code','Consolas',monospace;
+  font-size:13px;line-height:1.55;padding-top:5px;white-space:nowrap;font-weight:600;
+}
+textarea#promptInput{
+  flex:1;min-height:42px;max-height:120px;resize:none;padding:5px 8px;
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:13px;line-height:1.55;
+}
+.composer-actions{display:flex;flex-direction:column;gap:5px;}
+.composer-hint{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:9px;color:#6E859B;letter-spacing:0.08em;}
+
+/* Right telemetry */
+.tele-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid rgba(0, 131, 148, 0.22);
+}
+.metric{padding:11px 12px;border-right:1px solid rgba(0, 131, 148, 0.18);border-bottom:1px solid rgba(0, 131, 148, 0.18);min-width:0;}
+.metric:nth-child(2n){border-right:0;}
+.metric-label{
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:8px;
+  letter-spacing:0.14em;text-transform:uppercase;color:#6E859B;margin-bottom:5px;
+}
+.metric-value{
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:23px;
+  line-height:1.05;color:#00E5FF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.metric-value .unit{font-size:10px;color:#6E859B;margin-left:4px;letter-spacing:0.04em;}
+.metric-value.small{font-size:14px;padding-top:5px;letter-spacing:0.02em;}
+
+.graph-wrap{padding:11px 12px;border-bottom:1px solid rgba(0, 131, 148, 0.22);}
+.graph-wrap svg{display:block;width:100%;height:86px;border:1px solid rgba(0, 131, 148, 0.25);border-radius:2px;background:rgba(0, 0, 0, 0.22);}
+.proof-wrap{padding:11px 12px 14px 12px;}
+.proof-status{
+  display:flex;align-items:center;gap:7px;color:#00E676;font-family:'JetBrains Mono','Fira Code','Consolas',monospace;
+  font-size:11px;letter-spacing:0.08em;margin-bottom:8px;
+}
+.proof-status .dot{width:7px;height:7px;border-radius:50%;background:#00E676;box-shadow:0 0 8px rgba(0,230,118,0.65);display:inline-block;}
+.proof-lines{font-size:10px;color:#6E859B;line-height:1.65;}
+.proof-lines .mod{color:#F0F6FC;}
+.proof-lines .ok{color:#00E676;}
+.proof-lines .logic{color:#008394;margin-top:6px;display:block;white-space:normal;}
+
+/* Modals */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:50;background:rgba(0, 0, 0, 0.86);
+  backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:24px;
+}
+.modal-backdrop.open{display:flex;}
+.modal{
+  background:#000000;border:1px solid #00E5FF;border-radius:2px;
+  box-shadow:0 0 12px rgba(0, 229, 255, 0.14);max-width:800px;width:100%;
+  max-height:90vh;overflow-y:auto;padding:24px 28px;position:relative;color:#F0F6FC;
+}
+.modal::before,.modal::after{
+  content:'';position:absolute;width:6px;height:6px;border-color:#00E5FF;border-style:solid;
+}
+.modal::before{top:-1px;left:-1px;border-width:1px 0 0 1px;}
+.modal::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;}
+.modal-close{position:absolute;top:12px;right:12px;}
+.modal h3{
+  margin:0 0 12px 0;font-size:14px;font-weight:500;letter-spacing:0.22em;
+  text-transform:uppercase;color:#00E5FF;text-align:center;
+}
+.modal p{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:12px;line-height:1.65;color:#F0F6FC;}
+.modal ul{font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:12px;line-height:1.65;color:#6E859B;padding-left:16px;}
+.modal ul strong{color:#00E5FF;font-weight:500;}
+.modal-logos{display:flex;align-items:center;justify-content:center;gap:28px;margin:4px 0 20px 0;flex-wrap:wrap;}
+.modal-logo{max-height:128px;max-width:260px;width:auto;height:auto;object-fit:contain;mix-blend-mode:screen;filter:brightness(1.12);}
+.modal-sign{
+  margin-top:20px;padding-top:12px;border-top:1px solid rgba(0, 131, 148, 0.4);
+  text-align:center;font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:11px;
+  letter-spacing:0.12em;color:#008394;
+}
+#cardInspect{
+  font-family:'JetBrains Mono','Fira Code','Consolas',monospace;font-size:12px;line-height:1.6;
+  background:rgba(0, 0, 0, 0.55);border:1px solid rgba(0, 229, 255, 0.25);border-radius:2px;
+  padding:12px;white-space:pre-wrap;word-break:break-word;color:#F0F6FC;margin:0;
+}
+@media (max-width: 1200px){
+  .main-grid{grid-template-columns:270px 1fr 270px;}
+}
+</style>
+</head>
+<body>
+<svg id='mesh' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'>
+  <defs>
+    <pattern id='tetraMesh' width='96' height='96' patternUnits='userSpaceOnUse'>
+      <path d='M0 48 L24 0 L48 48 L72 0 L96 48 M0 48 L24 96 L48 48 L72 96 L96 48 M0 0 L48 48 L96 0 M0 96 L48 48 L96 96' fill='none' stroke='#0A1926' stroke-width='1' opacity='0.35'/>
+    </pattern>
+  </defs>
+  <rect width='100%' height='100%' fill='url(#tetraMesh)'/>
+</svg>
+
+<div class='hud'>
+  <header class='topbar'>
+    <img src='/assets/kvasir-logo.png' alt='KVASIR ENGINE' class='iso'>
+    <h1 class='top-title'>K V A S I R &nbsp; E N G I N E</h1>
+    <span class='badge'>v1.1 — KV-Cache & Rydberg Precision // HÖLLE KERNEL</span>
+    <div class='sys-status' id='sysStatus'><span class='led'></span><span id='sysStatusText'>● SYSTEM READY // HIPATIA VERIFIED</span></div>
+    <button class='btn' id='aboutBtn'>[ ABOUT OTHILA AIOS ]</button>
+  </header>
+
+  <main class='main-grid'>
+    <!-- LEFT: MODEL & CARD VAULT -->
+    <section class='panel'>
+      <div class='panel-head'><span>MODEL &amp; CARD VAULT</span><span class='head-tag'>// 01</span></div>
+      <div class='scroll'>
+        <div class='vault-section'>
+          <div class='label'>MODEL SOURCE</div>
+          <div class='seg seg2' id='modelTabs'>
+            <button data-tab='offline' class='active'>[ OFFLINE .GGUF ]</button>
+            <button data-tab='online'>[ ONLINE URL ]</button>
+          </div>
+
+          <div id='paneOffline' class='tab-pane active'>
+            <div class='field-row' style='margin-top:8px'>
+              <select id='localModelsSelect' class='path-input' title='Modelos locales detectados'>
+                <option value=''>// MODELOS LOCALES DETECTADOS</option>
+              </select>
+            </div>
+            <div class='field-row' style='margin-top:6px'>
+              <input type='text' id='modelPath' class='path-input' spellcheck='false' placeholder='/ruta/manual/al/modelo.gguf'>
+            </div>
+            <div class='btn-row'>
+              <button class='btn small' id='loadModelBtn'>[ LOAD MODEL ]</button>
+              <span class='micro' id='loadModelMsg' style='color:#6E859B;align-self:center;'></span>
+            </div>
+          </div>
+
+          <div id='paneOnline' class='tab-pane'>
+            <div class='field-row' style='margin-top:8px'>
+              <input type='text' id='modelUrl' class='path-input' spellcheck='false' placeholder='https://.../modelo.gguf'>
+            </div>
+            <div class='btn-row'>
+              <button class='btn small' id='downloadModelBtn'>[ DOWNLOAD & LOAD ]</button>
+              <span class='micro' id='downloadModelMsg' style='color:#6E859B;align-self:center;'></span>
+            </div>
+            <div class='dl-progress' id='dlProgress'>
+              <div class='dl-bar'><div class='dl-fill' id='dlFill'></div></div>
+              <div class='dl-meta'><span id='dlText'>0.0%</span><span class='pct' id='dlBytes'>0 MB</span></div>
+            </div>
+          </div>
+
+          <div class='cache-badge cold' id='cacheBadge'><span class='dot'></span><span id='cacheText'>TETRA CACHE: COLD MOLD</span></div>
+        </div>
+
+        <div class='vault-section'>
+          <div class='label'>IDENTITY CARD (.JSON)</div>
+          <div class='field-row'>
+            <input type='text' id='cardPath' class='path-input' spellcheck='false' placeholder='/path/to/card.json'>
+          </div>
+          <div class='btn-row'>
+            <button class='btn small' id='loadCardBtn'>[ LOAD CARD ]</button>
+            <button class='btn small' id='inspectCardBtn'>[ INSPECT CARD ]</button>
+          </div>
+          <div class='active-card'><span class='k'>CARD:</span> <span id='cardName'>---</span></div>
+        </div>
+
+        <div class='vault-section'>
+          <div class='label'>RYDBERG BLOCKING</div>
+          <div class='seg' id='rydbergSeg'>
+            <button data-r='off'>OFF</button>
+            <button data-r='default'>DEFAULT</button>
+            <button data-r='balanced' class='active'>BALANCED</button>
+            <button data-r='aggressive'>AGGRESSIVE</button>
+          </div>
+        </div>
+
+        <div class='vault-section'>
+          <div class='slider-row'>
+            <div class='slider-head'><span class='label'>TEMPERATURE</span><span class='slider-val' id='tempVal'>0.70</span></div>
+            <input type='range' id='tempSlider' min='0' max='2' step='0.05' value='0.7'>
+          </div>
+          <div class='slider-row'>
+            <div class='slider-head'><span class='label'>TOP-P</span><span class='slider-val' id='topPVal'>0.90</span></div>
+            <input type='range' id='topPSlider' min='0.05' max='1' step='0.01' value='0.9'>
+          </div>
+          <div class='slider-row'>
+            <div class='slider-head'><span class='label'>CONTEXT WINDOW</span><span class='slider-val' id='ctxVal'>2048</span></div>
+            <input type='range' id='ctxSlider' min='256' max='8192' step='256' value='2048'>
+          </div>
+          <div class='slider-row'>
+            <div class='slider-head'><span class='label'>PHYSICAL THREADS</span><span class='slider-val' id='threadsVal'>2</span></div>
+            <input type='range' id='threadsSlider' min='1' max='4' step='1' value='2'>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: INFERENCE TERMINAL -->
+    <section class='panel terminal'>
+      <div class='panel-head'><span>INFERENCE TERMINAL — kvasir:&gt;</span><span class='head-tag'>// HÖLLE LIQUID-TETRAHEDRAL</span></div>
+      <div class='history' id='history'>
+        <div class='welcome'><span class='accent'>KVASIR ENGINE v1.1 — KV-Cache & Rydberg Precision</span> // OTHILA AIOS // <span class='accent'>kvasir:&gt;</span> listo. Escribe un prompt y pulsa TRANSMIT.</div>
+      </div>
+      <div class='composer'>
+        <div class='composer-row'>
+          <span class='composer-prefix'>kvasir:&gt;</span>
+          <textarea id='promptInput' rows='2' placeholder='Escribe tu prompt...'></textarea>
+          <div class='composer-actions'>
+            <button class='btn' id='transmitBtn'>[ TRANSMIT ]</button>
+            <button class='btn dim' id='abortBtn'>[ ABORT ]</button>
+          </div>
+        </div>
+        <div class='composer-hint'>ENTER = TRANSMIT · SHIFT+ENTER = NEWLINE · STREAM SSE TOKEN BY TOKEN</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: HÖLLE QUANTUM TELEMETRY -->
+    <section class='panel'>
+      <div class='panel-head'><span>HÖLLE QUANTUM TELEMETRY</span><span class='head-tag'>// 03</span></div>
+      <div class='scroll'>
+        <div class='tele-grid'>
+          <div class='metric'>
+            <div class='metric-label'>GENERATION SPEED</div>
+            <div class='metric-value'><span id='mSpeed'>0.00</span><span class='unit'>tok/s</span></div>
+          </div>
+          <div class='metric'>
+            <div class='metric-label'>MEMORY BANDWIDTH</div>
+            <div class='metric-value'><span id='mBandwidth'>0.00</span><span class='unit'>GB/s</span></div>
+          </div>
+          <div class='metric'>
+            <div class='metric-label'>RYDBERG SPARSITY</div>
+            <div class='metric-value'><span id='mSparsity'>0.00</span><span class='unit'>%</span></div>
+          </div>
+          <div class='metric'>
+            <div class='metric-label'>ACTIVE SIMD TIER</div>
+            <div class='metric-value small' id='mSimd'>AVX2+FMA</div>
+          </div>
+        </div>
+
+        <div class='graph-wrap'>
+          <div class='label'>TOKEN VELOCITY // LAST 30 TOKENS</div>
+          <svg id='speedGraph' viewBox='0 0 280 86' preserveAspectRatio='none' aria-label='tok/s last 30 tokens'>
+            <line x1='0' y1='21' x2='280' y2='21' stroke='#0A1926' stroke-width='1'/>
+            <line x1='0' y1='43' x2='280' y2='43' stroke='#0A1926' stroke-width='1'/>
+            <line x1='0' y1='65' x2='280' y2='65' stroke='#0A1926' stroke-width='1'/>
+            <path id='graphArea' d='' fill='rgba(0, 229, 255, 0.10)' stroke='none'/>
+            <polyline id='graphLine' points='' fill='none' stroke='#00E5FF' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/>
+          </svg>
+        </div>
+
+        <div class='proof-wrap'>
+          <div class='label'>HIPATIA PROOF STATUS</div>
+          <div class='proof-status'><span class='dot'></span><span id='proofStatus'>VERIFIED (fail-closed)</span></div>
+          <div class='proof-lines' id='proofDetails'>
+            <div><span class='mod'>hipatia 1.0.0</span> // <span class='ok'>4/4 modules certified</span></div>
+            <span class='logic'>E-Graph + Poly-Solver/Sturm + Fourier-Motzkin + Affine-Intervals</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ABOUT OTHILA AIOS MODAL -->
+<div class='modal-backdrop' id='aboutModal'>
+  <div class='modal'>
+    <button class='btn small modal-close' data-close='aboutModal'>[ CLOSE ]</button>
+    <div class='modal-logos'>
+      <img src='/assets/othila-logo.png' alt='OTHILA AIOS' class='modal-logo othila'>
+      <img src='/assets/kvasir-logo.png' alt='KVASIR ENGINE' class='modal-logo kvasir'>
+    </div>
+    <h3>OTHILA AIOS</h3>
+    <p>Consola de mando de grado aeroespacial para el motor de inferencia KVASIR ENGINE. Arquitectura híbrida de tres capas:</p>
+    <ul>
+      <li><strong>Hölle Liquid-Tetrahedral Kernel</strong> — núcleo matemático x86-64 sin dependencias con malla tetraédrica líquida, bloqueo de Rydberg adaptativo y caché .holle_tetra.</li>
+      <li><strong>Rattle Formal Runtime</strong> — módulos de carga GGUF, tokenizador BPE, tarjetas de identidad y orquestación de inferencia con contratos formales.</li>
+      <li><strong>Hipatia Theorem Prover</strong> — compilador nativo y demostrador fail-closed que emite certificados matemáticos .proof verificados para cada módulo.</li>
+    </ul>
+    <div class='modal-sign'>© 2026 AGGREGAT 4 — SANTIAGO, CHILE</div>
+  </div>
+</div>
+
+<!-- CARD INSPECT MODAL -->
+<div class='modal-backdrop' id='cardModal'>
+  <div class='modal'>
+    <button class='btn small modal-close' data-close='cardModal'>[ CLOSE ]</button>
+    <h3>IDENTITY CARD // INSPECT</h3>
+    <pre id='cardInspect'>Cargando tarjeta...</pre>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var historyEl = $('history');
+  var promptInput = $('promptInput');
+  var transmitBtn = $('transmitBtn');
+  var abortBtn = $('abortBtn');
+  var modelPath = $('modelPath');
+  var cardPath = $('cardPath');
+  var cardName = $('cardName');
+  var cacheBadge = $('cacheBadge');
+  var cacheText = $('cacheText');
+  var speedEl = $('mSpeed');
+  var bwEl = $('mBandwidth');
+  var sparsityEl = $('mSparsity');
+  var simdEl = $('mSimd');
+  var graphLine = $('graphLine');
+  var graphArea = $('graphArea');
+  var proofStatus = $('proofStatus');
+  var proofDetails = $('proofDetails');
+  var sysStatus = $('sysStatus');
+  var sysStatusText = $('sysStatusText');
+
+  var messages = [];
+  var codeStore = [];
+  var speedHistory = [];
+  var currentRydberg = 'balanced';
+  var generating = false;
+  var controller = null;
+  var telemetryLoaded = false;
+
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatContent(text){
+    codeStore = [];
+    var src = String(text == null ? '' : text);
+    var out = '';
+    var idx = 0;
+    while (true) {
+      var start = src.indexOf('```', idx);
+      if (start < 0) { out += esc(src.slice(idx)); break; }
+      out += esc(src.slice(idx, start));
+      var nl = src.indexOf(String.fromCharCode(10), start + 3);
+      var lang = '';
+      var bodyStart = start + 3;
+      if (nl >= 0 && nl - start < 33) {
+        lang = src.slice(start + 3, nl).trim();
+        bodyStart = nl + 1;
+      }
+      var end = src.indexOf('```', bodyStart);
+      if (end < 0) { out += esc(src.slice(start)); break; }
+      var code = src.slice(bodyStart, end);
+      var ci = codeStore.length;
+      codeStore.push(code);
+      out += '<div class="code-block"><div class="code-head"><span>' + (lang ? esc(lang) : 'CODE') + '</span><button class="btn small copy-btn" data-idx="' + ci + '">[ COPY ]</button></div><pre><code>' + esc(code) + '</code></pre></div>';
+      idx = end + 3;
+    }
+    return out;
+  }
+
+  historyEl.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('.copy-btn') : null;
+    if (!btn) return;
+    var idx = parseInt(btn.getAttribute('data-idx'), 10);
+    if (isNaN(idx) || codeStore[idx] == null) return;
+    var text = codeStore[idx];
+    function done(){ btn.textContent = '[ COPIED ]'; setTimeout(function(){ btn.textContent = '[ COPY ]'; }, 1200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+
+  function scrollHistory(){ historyEl.scrollTop = historyEl.scrollHeight; }
+
+  function appendUser(text){
+    var div = document.createElement('div');
+    div.className = 'turn user';
+    div.innerHTML = '<span class="prompt-prefix">kvasir:&gt;</span><span class="user-text"></span>';
+    div.querySelector('.user-text').textContent = text;
+    historyEl.appendChild(div);
+    scrollHistory();
+  }
+
+  function appendAssistantShell(){
+    var div = document.createElement('div');
+    div.className = 'turn assistant';
+    var label = cardName.textContent && cardName.textContent !== '---' ? cardName.textContent : 'KVASIR';
+    div.innerHTML = '<div class="assistant-head"><span class="diamond">◆</span><span class="assistant-card"></span><span class="rule"></span></div>' +
+      '<div class="assistant-body streaming"></div>' +
+      '<div class="assistant-foot">[ streaming... ]</div>';
+    div.querySelector('.assistant-card').textContent = label;
+    historyEl.appendChild(div);
+    scrollHistory();
+    return {
+      root: div,
+      body: div.querySelector('.assistant-body'),
+      foot: div.querySelector('.assistant-foot')
+    };
+  }
+
+  function updateGraph(){
+    var hist = speedHistory.slice(-30);
+    if (hist.length === 0) {
+      graphLine.setAttribute('points', '');
+      graphArea.setAttribute('d', '');
+      return;
+    }
+    var max = 0.0001;
+    for (var i = 0; i < hist.length; i++) { if (hist[i] > max) max = hist[i]; }
+    max = max * 1.15;
+    var pts = [];
+    var stepX = hist.length > 1 ? 272 / Math.max(29, hist.length - 1) : 0;
+    for (var j = 0; j < hist.length; j++) {
+      var x = 4 + j * stepX;
+      var y = 82 - (hist[j] / max) * 72;
+      if (y < 4) y = 4;
+      pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+    }
+    graphLine.setAttribute('points', pts.join(' '));
+    var last = pts[pts.length - 1];
+    graphArea.setAttribute('d', 'M4,82 L' + pts.join(' L') + ' L' + last.split(',')[0] + ',82 Z');
+  }
+
+  function applyTelemetry(d){
+    if (!d || d.error) return;
+    if (!telemetryLoaded) {
+      telemetryLoaded = true;
+      if (d.model_path) modelPath.value = d.model_path;
+      if (d.card_path) cardPath.value = d.card_path;
+      if (d.ctx_limit) { $('ctxSlider').value = Math.min(8192, Math.max(256, d.ctx_limit)); $('ctxVal').textContent = $('ctxSlider').value; }
+      if (d.logical_cpus) $('threadsSlider').max = Math.max(1, d.logical_cpus);
+      if (d.threads) { $('threadsSlider').value = d.threads; $('threadsVal').textContent = d.threads; }
+      if (d.rydberg_preset) setRydbergUI(d.rydberg_preset);
+    }
+    cardName.textContent = d.card_name && d.card_name.length ? d.card_name : '(sin tarjeta)';
+    if (d.cache_hit) {
+      cacheBadge.className = 'cache-badge hit';
+      cacheText.textContent = 'TETRA CACHE: HIT';
+    } else {
+      cacheBadge.className = 'cache-badge cold';
+      cacheText.textContent = 'TETRA CACHE: COLD MOLD';
+    }
+    speedEl.textContent = Number(d.tok_s || 0).toFixed(2);
+    bwEl.textContent = Number(d.memory_gbps || 0).toFixed(2);
+    sparsityEl.textContent = (Number(d.sparsity || 0) * 100).toFixed(2);
+    if (d.simd_tier) simdEl.textContent = d.simd_tier;
+    if (Array.isArray(d.speed_history)) {
+      speedHistory = d.speed_history.slice(-30);
+      updateGraph();
+    }
+    if (d.generating) {
+      sysStatus.classList.remove('warn');
+      sysStatusText.textContent = '● GENERATING // STREAM SSE';
+    } else {
+      sysStatus.classList.remove('warn');
+      sysStatusText.textContent = '● SYSTEM READY // HIPATIA VERIFIED';
+    }
+  }
+
+  function pollTelemetry(){
+    fetch('/v1/telemetry').then(function(r){ return r.json(); }).then(applyTelemetry).catch(function(){});
+  }
+
+  function loadProofs(){
+    fetch('/v1/proofs').then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.modules) return;
+      proofStatus.textContent = d.status || 'VERIFIED (fail-closed)';
+      var html = '<div><span class="mod">' + esc(d.compiler || 'hipatia 1.0.0') + '</span> // <span class="ok">' + d.module_count + '/' + d.module_count + ' modules certified</span> // ' + d.functions + ' fns</div>';
+      for (var i = 0; i < d.modules.length; i++) {
+        var m = d.modules[i];
+        html += '<div><span class="mod">' + esc(m.name) + '.proof</span> → <span class="ok">' + esc(m.status) + '</span> [' + m.functions + ' fns]</div>';
+      }
+      html += '<span class="logic">' + esc(d.logic || '') + '</span>';
+      proofDetails.innerHTML = html;
+    }).catch(function(){});
+  }
+
+  function setRydbergUI(preset){
+    if (!preset) return;
+    currentRydberg = preset;
+    var btns = document.querySelectorAll('#rydbergSeg button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-r') === preset) btns[i].classList.add('active');
+      else btns[i].classList.remove('active');
+    }
+  }
+
+  function setGenerating(on){
+    generating = on;
+    transmitBtn.disabled = on;
+    abortBtn.disabled = !on;
+    promptInput.disabled = false;
+  }
+
+  function parseSSEEvent(raw){
+    var lines = raw.split(String.fromCharCode(10));
+    var data = '';
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.slice(0, 6) === 'data: ') data += line.slice(6);
+    }
+    if (!data) return null;
+    if (data.trim() === '[DONE]') return '[DONE]';
+    try { return JSON.parse(data); } catch(e) { return null; }
+  }
+
+  function sendMessage(){
+    if (generating) return;
+    var text = promptInput.value;
+    if (!text || !text.trim()) return;
+    appendUser(text);
+    messages.push({ role: 'user', content: text });
+    promptInput.value = '';
+    autoGrow();
+    var shell = appendAssistantShell();
+    setGenerating(true);
+    controller = new AbortController();
+    var fullText = '';
+    var lastMetrics = null;
+    var payload = {
+      model: 'kvasir-engine',
+      stream: true,
+      messages: messages,
+      temperature: parseFloat($('tempSlider').value),
+      top_p: parseFloat($('topPSlider').value),
+      max_tokens: 512,
+      rydberg: currentRydberg,
+      ctx: parseInt($('ctxSlider').value, 10),
+      threads: parseInt($('threadsSlider').value, 10)
+    };
+    fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    }).then(function(res){
+      if (!res.ok) {
+        return res.text().then(function(t){ throw new Error('HTTP ' + res.status + ' ' + t); });
+      }
+      var ctype = res.headers.get('content-type') || '';
+      if (ctype.indexOf('text/event-stream') < 0) {
+        return res.json().then(function(d){
+          var content = d && d.choices && d.choices[0] && d.choices[0].message ? d.choices[0].message.content : '';
+          fullText = content || '';
+          shell.body.innerHTML = formatContent(fullText);
+          lastMetrics = d.kvasir_metrics || null;
+          finishAssistant(shell, fullText, lastMetrics, false);
+        });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buffer = '';
+      function pump(){
+        return reader.read().then(function(chunk){
+          if (chunk.done) { processBuffer(true); return; }
+          buffer += decoder.decode(chunk.value, { stream: true });
+          processBuffer(false);
+          return pump();
+        });
+      }
+      function processBuffer(flush){
+        var sep = String.fromCharCode(10, 10);
+        while (true) {
+          var idx = buffer.indexOf(sep);
+          if (idx < 0) break;
+          var evt = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          handleEvent(evt);
+        }
+        if (flush && buffer.trim()) { handleEvent(buffer); buffer = ''; }
+      }
+      function handleEvent(evt){
+        var parsed = parseSSEEvent(evt);
+        if (!parsed || parsed === '[DONE]') return;
+        if (parsed.kvasir_metrics) {
+          lastMetrics = parsed.kvasir_metrics;
+          updateMetricsLive(parsed.kvasir_metrics);
+        }
+        var choice = parsed.choices && parsed.choices[0];
+        if (choice && choice.delta && typeof choice.delta.content === 'string' && choice.delta.content.length) {
+          fullText += choice.delta.content;
+          shell.body.innerHTML = formatContent(fullText);
+          scrollHistory();
+        }
+        if (lastMetrics) {
+          shell.foot.textContent = '[ ' + Number(lastMetrics.tok_s || 0).toFixed(2) + ' tok/s · ' + (lastMetrics.tokens || 0) + ' tokens · Rydberg pruned ' + (Number(lastMetrics.sparsity || 0) * 100).toFixed(2) + '% ]';
+        }
+      }
+      return pump().then(function(){
+        finishAssistant(shell, fullText, lastMetrics, false);
+      });
+    }).catch(function(err){
+      if (err && err.name === 'AbortError') {
+        finishAssistant(shell, fullText, lastMetrics, true);
+      } else {
+        shell.body.classList.remove('streaming');
+        shell.body.innerHTML = formatContent(fullText || '');
+        shell.foot.className = 'assistant-foot error-line';
+        shell.foot.textContent = '[ ERROR ] ' + (err && err.message ? err.message : String(err));
+      }
+    }).then(function(){
+      controller = null;
+      setGenerating(false);
+      pollTelemetry();
+    });
+  }
+
+  function updateMetricsLive(m){
+    speedEl.textContent = Number(m.tok_s || 0).toFixed(2);
+    sparsityEl.textContent = (Number(m.sparsity || 0) * 100).toFixed(2);
+    if (m.bandwidth_gbps != null) bwEl.textContent = Number(m.bandwidth_gbps).toFixed(2);
+    if (typeof m.tok_s === 'number') {
+      speedHistory.push(m.tok_s);
+      if (speedHistory.length > 30) speedHistory.shift();
+      updateGraph();
+    }
+  }
+
+  function finishAssistant(shell, fullText, metrics, aborted){
+    shell.body.classList.remove('streaming');
+    shell.body.innerHTML = formatContent(fullText);
+    var tps = metrics ? Number(metrics.tok_s || 0) : 0;
+    var toks = metrics ? (metrics.tokens || 0) : 0;
+    var sp = metrics ? Number(metrics.sparsity || 0) * 100 : 0;
+    shell.foot.className = 'assistant-foot';
+    shell.foot.textContent = '[ ' + tps.toFixed(2) + ' tok/s · ' + toks + ' tokens · Rydberg pruned ' + sp.toFixed(2) + '%' + (aborted ? ' · ABORTED' : '') + ' ]';
+    if (fullText.length) messages.push({ role: 'assistant', content: fullText });
+    scrollHistory();
+  }
+
+  function abortGeneration(){
+    if (!generating) return;
+    if (controller) { try { controller.abort(); } catch(e) {} }
+    fetch('/v1/abort', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(function(){});
+  }
+
+  var rydbergBtns = document.querySelectorAll('#rydbergSeg button');
+  for (var ri = 0; ri < rydbergBtns.length; ri++) {
+    rydbergBtns[ri].addEventListener('click', function(){
+      var preset = this.getAttribute('data-r');
+      setRydbergUI(preset);
+      fetch('/v1/rydberg', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rydberg: preset })
+      }).catch(function(){});
+    });
+  }
+
+  $('tempSlider').addEventListener('input', function(){ $('tempVal').textContent = Number(this.value).toFixed(2); });
+  $('topPSlider').addEventListener('input', function(){ $('topPVal').textContent = Number(this.value).toFixed(2); });
+  $('ctxSlider').addEventListener('input', function(){ $('ctxVal').textContent = this.value; });
+  $('threadsSlider').addEventListener('input', function(){ $('threadsVal').textContent = this.value; });
+
+  /* ---------------------------------------- model source tabs (v1.1 — KV-Cache & Rydberg Precision) */
+  function showModelTab(which){
+    var panes = { offline: 'paneOffline', online: 'paneOnline' };
+    var btns = document.querySelectorAll('#modelTabs button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-tab') === which) btns[i].classList.add('active');
+      else btns[i].classList.remove('active');
+    }
+    for (var k in panes) {
+      var el = $(panes[k]);
+      if (!el) continue;
+      if (k === which) el.classList.add('active');
+      else el.classList.remove('active');
+    }
+    if (which === 'offline') refreshLocalModels();
+  }
+
+  var modelTabBtns = document.querySelectorAll('#modelTabs button');
+  for (var ti = 0; ti < modelTabBtns.length; ti++) {
+    modelTabBtns[ti].addEventListener('click', function(){
+      showModelTab(this.getAttribute('data-tab'));
+    });
+  }
+
+  function fmtBytes(n){
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+  }
+
+  function refreshLocalModels(){
+    fetch('/v1/models/local').then(function(r){ return r.json(); }).then(function(d){
+      var sel = $('localModelsSelect');
+      if (!sel) return;
+      var cur = sel.value;
+      var opts = '<option value="">// MODELOS LOCALES DETECTADOS (' + (d.count || 0) + ')</option>';
+      if (d.models && d.models.length) {
+        for (var i = 0; i < d.models.length; i++) {
+          var m = d.models[i];
+          var label = m.path + '  [' + fmtBytes(m.bytes) + ']';
+          opts += '<option value="' + esc(m.path) + '">' + esc(label) + '</option>';
+        }
+      }
+      sel.innerHTML = opts;
+      if (cur) sel.value = cur;
+    }).catch(function(){});
+  }
+  $('localModelsSelect').addEventListener('change', function(){
+    if (this.value) { modelPath.value = this.value; }
+  });
+
+  $('loadModelBtn').addEventListener('click', function(){
+    var btn = this;
+    var msg = $('loadModelMsg');
+    var path = modelPath.value.trim();
+    if (!path) { msg.style.color = '#FFB300'; msg.textContent = 'RUTA REQUERIDA'; return; }
+    btn.disabled = true; msg.style.color = '#6E859B'; msg.textContent = 'LOADING...';
+    fetch('/v1/models/load', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path: path,
+        rydberg: currentRydberg,
+        ctx: parseInt($('ctxSlider').value, 10),
+        threads: parseInt($('threadsSlider').value, 10)
+      })
+    }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+    .then(function(res){
+      if (res.ok) {
+        msg.style.color = '#00E676';
+        msg.textContent = 'OK ' + (res.d.load_ms ? Number(res.d.load_ms).toFixed(0) + ' ms' : '');
+        pollTelemetry();
+      } else {
+        msg.style.color = '#FFB300';
+        msg.textContent = 'ERROR ' + ((res.d && res.d.error && res.d.error.message) ? res.d.error.message : (res.d && res.d.error) || '');
+      }
+    }).catch(function(e){
+      msg.style.color = '#FFB300'; msg.textContent = 'ERROR ' + e;
+    }).then(function(){ btn.disabled = false; });
+  });
+
+  /* ------------------------------------------- online download with progress */
+  var dlPollTimer = null;
+
+  function setDownloadUI(active){
+    $('dlProgress').classList.toggle('active', !!active);
+    $('downloadModelBtn').disabled = !!active;
+  }
+
+  function pollDownloadStatus(){
+    fetch('/v1/models/download/status').then(function(r){ return r.json(); })
+      .then(function(d){
+        var msg = $('downloadModelMsg');
+        if (d.state === 'downloading') {
+          setDownloadUI(true);
+          msg.style.color = '#6E859B';
+          msg.textContent = 'DOWNLOADING...';
+          var pct = Number(d.percent || 0);
+          $('dlFill').style.width = pct.toFixed(2) + '%';
+          $('dlText').textContent = pct.toFixed(1) + '%';
+          $('dlBytes').textContent = fmtBytes(d.bytes_done || 0) +
+            (d.bytes_total > 0 ? ' / ' + fmtBytes(d.bytes_total) : '');
+          if (!dlPollTimer) dlPollTimer = setInterval(pollDownloadStatus, 700);
+        } else if (d.state === 'done') {
+          if (dlPollTimer) { clearInterval(dlPollTimer); dlPollTimer = null; }
+          if (d.model_loaded) {
+            $('dlFill').style.width = '100%';
+            $('dlText').textContent = '100.0%';
+            msg.style.color = '#00E676';
+            msg.textContent = 'MODEL LOADED';
+            setDownloadUI(false);
+            $('dlProgress').classList.add('active');
+            setTimeout(function(){ $('dlProgress').classList.remove('active'); }, 4000);
+            pollTelemetry();
+          } else {
+            msg.style.color = '#FFB300';
+            msg.textContent = 'DOWNLOADED; PRESS LOAD MODEL';
+            setDownloadUI(false);
+          }
+        } else if (d.state === 'failed') {
+          if (dlPollTimer) { clearInterval(dlPollTimer); dlPollTimer = null; }
+          msg.style.color = '#FFB300';
+          msg.textContent = 'ERROR ' + (d.error || '');
+          setDownloadUI(false);
+        } else {
+          /* idle */
+          if (dlPollTimer) { clearInterval(dlPollTimer); dlPollTimer = null; }
+          setDownloadUI(false);
+        }
+      }).catch(function(){
+        if (dlPollTimer) { clearInterval(dlPollTimer); dlPollTimer = null; }
+        setDownloadUI(false);
+      });
+  }
+
+  $('downloadModelBtn').addEventListener('click', function(){
+    var btn = this;
+    var msg = $('downloadModelMsg');
+    var url = $('modelUrl').value.trim();
+    if (!url || url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) {
+      msg.style.color = '#FFB300';
+      msg.textContent = 'URL HTTP(S) REQUERIDA';
+      return;
+    }
+    btn.disabled = true;
+    msg.style.color = '#6E859B';
+    msg.textContent = 'STARTING...';
+    $('dlProgress').classList.add('active');
+    $('dlFill').style.width = '0%';
+    $('dlText').textContent = '0.0%';
+    $('dlBytes').textContent = '0 B';
+    fetch('/v1/models/download', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: url })
+    }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+    .then(function(res){
+      if (!res.ok) {
+        msg.style.color = '#FFB300';
+        msg.textContent = 'ERROR ' + ((res.d && res.d.error && res.d.error.message) ? res.d.error.message : 'descarga rechazada');
+        btn.disabled = false;
+        $('dlProgress').classList.remove('active');
+        return;
+      }
+      if (!dlPollTimer) dlPollTimer = setInterval(pollDownloadStatus, 700);
+      pollDownloadStatus();
+    }).catch(function(e){
+      msg.style.color = '#FFB300'; msg.textContent = 'ERROR ' + e;
+      btn.disabled = false;
+      $('dlProgress').classList.remove('active');
+    });
+  });
+
+  $('loadCardBtn').addEventListener('click', function(){
+    var btn = this;
+    btn.disabled = true;
+    fetch('/v1/load_card', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ card_path: cardPath.value.trim() })
+    }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+    .then(function(res){
+      if (res.ok) { cardName.textContent = res.d.card_name || '(sin tarjeta)'; }
+      else { alert(res.d.error || 'No se pudo cargar la tarjeta'); }
+    }).catch(function(){}).then(function(){ btn.disabled = false; });
+  });
+
+  $('inspectCardBtn').addEventListener('click', function(){
+    $('cardInspect').textContent = 'Cargando tarjeta...';
+    openModal('cardModal');
+    fetch('/v1/card').then(function(r){ return r.json(); }).then(function(d){
+      $('cardInspect').textContent = JSON.stringify(d, null, 2);
+    }).catch(function(e){ $('cardInspect').textContent = 'ERROR: ' + e; });
+  });
+
+  function openModal(id){ $(id).classList.add('open'); }
+  function closeModal(id){ $(id).classList.remove('open'); }
+  $('aboutBtn').addEventListener('click', function(){ openModal('aboutModal'); });
+  var closers = document.querySelectorAll('[data-close]');
+  for (var ci = 0; ci < closers.length; ci++) {
+    closers[ci].addEventListener('click', function(){ closeModal(this.getAttribute('data-close')); });
+  }
+  var modals = document.querySelectorAll('.modal-backdrop');
+  for (var mi = 0; mi < modals.length; mi++) {
+    modals[mi].addEventListener('click', function(ev){ if (ev.target === this) this.classList.remove('open'); });
+  }
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape') {
+      for (var k = 0; k < modals.length; k++) modals[k].classList.remove('open');
+    }
+  });
+
+  function autoGrow(){
+    promptInput.style.height = 'auto';
+    promptInput.style.height = Math.min(120, Math.max(42, promptInput.scrollHeight)) + 'px';
+  }
+  promptInput.addEventListener('input', autoGrow);
+  promptInput.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault();
+      sendMessage();
+    }
+  });
+  transmitBtn.addEventListener('click', sendMessage);
+  abortBtn.addEventListener('click', abortGeneration);
+
+  abortBtn.disabled = true;
+  pollTelemetry();
+  loadProofs();
+  refreshLocalModels();
+  pollDownloadStatus();
+  setInterval(pollTelemetry, 1200);
+})();
+</script>
+</body>
+</html>

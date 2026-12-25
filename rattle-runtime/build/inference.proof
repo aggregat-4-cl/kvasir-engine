@@ -1,0 +1,43 @@
+=== hipatia proof certificate ===
+credit: Aggregat 4 (Chile)
+version: 1.0.0
+logic: E-Graph + Poly-Solver/Sturm + Fourier-Motzkin + Affine-Intervals
+function rt_inference_choose_threads
+function rt_inference_logits_need
+  requires: (tokens >= 0)
+  requires: (vocab >= 0)
+  requires: (tokens <= 1000000000)
+  requires: (vocab <= 1000000000)
+  ensures: (result == (tokens * vocab))
+  step: [Requires/Assume] (tokens >= 0)
+  step: [Requires/Assume] (vocab >= 0)
+  step: [Requires/Assume] (tokens <= 1000000000)
+  step: [Requires/Assume] (vocab <= 1000000000)
+  step: [E-Graph] rules: mul_comm x1; proved equivalence of (tokens * vocab) and (tokens * vocab)
+  step: [Ensures] proved (result == (tokens * vocab))
+function rt_inference_ctx_drop
+  requires: (prompt_len >= 0)
+  requires: (ctx_limit >= 2)
+  requires: (prompt_len <= 1000000000)
+  requires: (ctx_limit <= 1000000000)
+  step: [Requires/Assume] (prompt_len >= 0)
+  step: [Requires/Assume] (ctx_limit >= 2)
+  step: [Requires/Assume] (prompt_len <= 1000000000)
+  step: [Requires/Assume] (ctx_limit <= 1000000000)
+function rt_inference_preset_normalize
+function rt_inference_rydberg_enabled
+function rt_inference_is_stop
+function rt_inference_budget_ok
+function rt_kv_pos_valid
+  requires: (pos <= 1000000000)
+  requires: (max_ctx <= 1000000000)
+  step: [Requires/Assume] (pos <= 1000000000)
+  step: [Requires/Assume] (max_ctx <= 1000000000)
+function rt_kv_slice_fits
+  requires: (offset <= 1000000000000000000)
+  requires: (bytes <= 1000000000000000000)
+  requires: (cap <= 1000000000000000000)
+  step: [Requires/Assume] (offset <= 1000000000000000000)
+  step: [Requires/Assume] (bytes <= 1000000000000000000)
+  step: [Requires/Assume] (cap <= 1000000000000000000)
+status: VERIFIED (fail-closed)

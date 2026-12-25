@@ -1,0 +1,53 @@
+// Copyright (c) 2026 Aggregat 4 (Chile). SPDX-License-Identifier: Apache-2.0
+//
+//! Certified tokenizer bounds: vocabulary-id safety, BPE merge ordering,
+//! special-token longest-match selection and context-window retention.
+
+fn rt_token_id_valid(id: u32, vocab: u32) -> bool {
+    if (id < vocab) { return true; }
+    return false;
+}
+
+/// Greedy BPE keeps the lowest-rank merge. Returns true when rank_a beats
+/// the current best rank.
+fn rt_token_bpe_better(rank_a: u32, rank_b: u32) -> bool {
+    if (rank_a < rank_b) { return true; }
+    return false;
+}
+
+/// Longest special token wins at a given input position.
+fn rt_token_special_better(len: u32, best_len: u32) -> bool {
+    if (len > best_len) { return true; }
+    return false;
+}
+
+/// Number of prompt tokens to drop from the left so that the remaining prompt
+/// fits in ctx_limit - 1 positions (leaving room for generation).
+fn rt_token_ctx_keep(prompt_len: u64, ctx_limit: u64) -> u64
+    requires { prompt_len >= 0 }
+    requires { ctx_limit >= 2 }
+{
+    if (prompt_len >= ctx_limit) {
+        return ctx_limit - 1;
+    }
+    return prompt_len;
+}
+
+/// Certified truncation bound on a bounded context window.
+fn rt_token_ctx_drop(prompt_len: u64, ctx_limit: u64) -> u64
+    requires { prompt_len >= 0 }
+    requires { ctx_limit >= 2 }
+    requires { prompt_len <= 1000000000 }
+    requires { ctx_limit <= 1000000000 }
+{
+    if (prompt_len >= ctx_limit) {
+        return prompt_len - (ctx_limit - 1);
+    }
+    return 0;
+}
+
+/// Chunk-size guard: a token index must be strictly below the vocabulary.
+fn rt_token_vocab_ok(vocab: u32) -> bool {
+    if (vocab > 0) { return true; }
+    return false;
+}

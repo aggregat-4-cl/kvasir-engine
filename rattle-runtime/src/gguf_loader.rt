@@ -1,0 +1,72 @@
+// Copyright (c) 2026 Aggregat 4 (Chile). SPDX-License-Identifier: Apache-2.0
+//
+//! GGUF v2/v3 tensor bounds and quantisation-block arithmetic.
+//! Compiled natively by hipatia 1.0.0 and linked into kvasir-engine.
+//!
+//! `rt_gguf_extent_fits` is the certified guard called by the C mmap loader
+//! before it dequantises a tensor: it proves that [start, start + size) lies
+//! inside the mapped file without overflowing u64. `rt_gguf_tensor_bytes`
+//! certifies the block-to-byte product. `rt_gguf_header_ok` enforces the GGUF
+//! magic/version/table limits.
+
+/// Elements per GGML storage block (0 = unsupported type).
+fn rt_gguf_block_elems(ty: u32) -> u64 {
+    if (ty == 8) { return 32; }
+    if (ty == 12) { return 256; }
+    if (ty == 14) { return 256; }
+    if (ty == 0) { return 1; }
+    if (ty == 1) { return 1; }
+    return 0;
+}
+
+/// Bytes per GGML storage block (0 = unsupported type).
+fn rt_gguf_block_bytes(ty: u32) -> u64 {
+    if (ty == 8) { return 34; }
+    if (ty == 12) { return 144; }
+    if (ty == 14) { return 210; }
+    if (ty == 0) { return 4; }
+    if (ty == 1) { return 2; }
+    return 0;
+}
+
+/// Block-to-byte product. The contract certifies the exact result and the
+/// bounded operands used by the C loader to reject absurd block counts.
+fn rt_gguf_tensor_bytes(blocks: u64, block_bytes: u64) -> u64
+    requires { blocks >= 0 }
+    requires { block_bytes >= 0 }
+    requires { blocks <= 1000000000 }
+    requires { block_bytes <= 1024 }
+    ensures { result == blocks * block_bytes }
+{
+    let result: u64 = blocks * block_bytes;
+    return result;
+}
+
+/// Total driver: accepts an extent only when both the start and the complete
+/// interval are inside file_size. No preconditions: safe for untrusted GGUF.
+fn rt_gguf_extent_fits(start: u64, size: u64, file_size: u64) -> bool {
+    if (start > file_size) { return false; }
+    let remaining: u64 = file_size - start;
+    if (size > remaining) { return false; }
+    return true;
+}
+
+/// Header policy: GGUF magic ("GGUF" LE = 0x46554747 = 1179993927), version
+/// 2 or 3, and bounded metadata / tensor table counts.
+fn rt_gguf_header_ok(magic: u32, version: u32, tensor_count: u64, kv_count: u64) -> bool {
+    if (magic != 1179993927) { return false; }
+    if (version < 2) { return false; }
+    if (version > 3) { return false; }
+    if (tensor_count > 16777216) { return false; }
+    if (kv_count > 4194304) { return false; }
+    return true;
+}
+
+/// Alignment predicate used by the GGUF data-section check.
+fn rt_gguf_aligned(value: u64, alignment: u64) -> bool
+    requires { alignment > 0 }
+{
+    let rem: u64 = value % alignment;
+    if (rem == 0) { return true; }
+    return false;
+}

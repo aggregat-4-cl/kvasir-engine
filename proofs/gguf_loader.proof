@@ -1,0 +1,25 @@
+=== hipatia proof certificate ===
+credit: Aggregat 4 (Chile)
+version: 1.0.0
+logic: E-Graph + Poly-Solver/Sturm + Fourier-Motzkin + Affine-Intervals
+function rt_gguf_block_elems
+function rt_gguf_block_bytes
+function rt_gguf_tensor_bytes
+  requires: (blocks >= 0)
+  requires: (block_bytes >= 0)
+  requires: (blocks <= 1000000000)
+  requires: (block_bytes <= 1024)
+  ensures: (result == (blocks * block_bytes))
+  step: [Requires/Assume] (blocks >= 0)
+  step: [Requires/Assume] (block_bytes >= 0)
+  step: [Requires/Assume] (blocks <= 1000000000)
+  step: [Requires/Assume] (block_bytes <= 1024)
+  step: [E-Graph] rules: mul_comm x1; proved equivalence of (blocks * block_bytes) and (blocks * block_bytes)
+  step: [Ensures] proved (result == (blocks * block_bytes))
+function rt_gguf_extent_fits
+function rt_gguf_header_ok
+function rt_gguf_aligned
+  requires: (alignment > 0)
+  step: [Requires/Assume] (alignment > 0)
+  step: [Div-by-zero safety] [Pointer/Logic] Fourier-Motzkin over 1 assumed fact(s) proved (alignment > 0) (implies alignment != 0)
+status: VERIFIED (fail-closed)

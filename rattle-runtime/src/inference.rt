@@ -1,0 +1,90 @@
+// Copyright (c) 2026 Aggregat 4 (Chile). SPDX-License-Identifier: Apache-2.0
+//
+//! Certified inference orchestration helpers: physical-core worker selection,
+//! logits buffer sizing, context truncation, Rydberg preset normalisation and
+//! stop-token composition. Linked from the C generation loop.
+
+/// Worker count: requested 0 means physical cores, then clamp to [1, logical].
+fn rt_inference_choose_threads(requested: u32, physical: u32, logical: u32) -> u32 {
+    if (logical == 0) { return 1; }
+    if (physical == 0) { return 1; }
+    if (physical > logical) { physical = logical; }
+    let want: u32 = requested;
+    if (want == 0) { want = physical; }
+    if (want > logical) { return logical; }
+    if (want < 1) { return 1; }
+    return want;
+}
+
+/// Logits element count = prompt tokens * vocabulary size.
+fn rt_inference_logits_need(tokens: u64, vocab: u64) -> u64
+    requires { tokens >= 0 }
+    requires { vocab >= 0 }
+    requires { tokens <= 1000000000 }
+    requires { vocab <= 1000000000 }
+    ensures { result == tokens * vocab }
+{
+    let result: u64 = tokens * vocab;
+    return result;
+}
+
+/// Number of prompt tokens to drop from the left to retain ctx_limit - 1.
+fn rt_inference_ctx_drop(prompt_len: u64, ctx_limit: u64) -> u64
+    requires { prompt_len >= 0 }
+    requires { ctx_limit >= 2 }
+    requires { prompt_len <= 1000000000 }
+    requires { ctx_limit <= 1000000000 }
+{
+    if (prompt_len >= ctx_limit) {
+        return prompt_len - (ctx_limit - 1);
+    }
+    return 0;
+}
+
+/// Normalises an untrusted preset id to the valid range 0..3.
+fn rt_inference_preset_normalize(preset: u32) -> u32 {
+    if (preset > 3) { return 1; }
+    return preset;
+}
+
+/// Rydberg enable flag for a preset id (off = 0, all others = 1).
+fn rt_inference_rydberg_enabled(preset: u32) -> u32 {
+    if (preset == 0) { return 0; }
+    return 1;
+}
+
+/// Stop condition: EOS hit or an explicit stop marker matched.
+fn rt_inference_is_stop(eos_hit: u32, marker_hit: u32) -> bool {
+    if (eos_hit != 0) { return true; }
+    if (marker_hit != 0) { return true; }
+    return false;
+}
+
+/// Sampling budget guard: max_tokens is accepted up to 1,000,000.
+fn rt_inference_budget_ok(max_tokens: u32) -> bool {
+    if (max_tokens > 1000000) { return false; }
+    return true;
+}
+
+/// A KV-cache position is valid iff it is strictly inside the context window.
+/// The runtime supplies context values within the certified signed-safe bound.
+fn rt_kv_pos_valid(pos: u64, max_ctx: u64) -> bool
+    requires { pos <= 1000000000 }
+    requires { max_ctx <= 1000000000 }
+{
+    if (pos >= max_ctx) { return false; }
+    return true;
+}
+
+/// Checks [offset, offset + bytes) against cap without overflowing the sum.
+/// Extents are bounded by the runtime's token/vocabulary product (<= 10^18).
+fn rt_kv_slice_fits(offset: u64, bytes: u64, cap: u64) -> bool
+    requires { offset <= 1000000000000000000 }
+    requires { bytes <= 1000000000000000000 }
+    requires { cap <= 1000000000000000000 }
+{
+    if (offset > cap) { return false; }
+    let remaining: u64 = cap - offset;
+    if (bytes > remaining) { return false; }
+    return true;
+}

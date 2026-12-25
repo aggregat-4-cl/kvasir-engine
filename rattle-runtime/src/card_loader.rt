@@ -1,0 +1,41 @@
+// Copyright (c) 2026 Aggregat 4 (Chile). SPDX-License-Identifier: Apache-2.0
+//
+//! Certified identity-card limits and chat-template selection.
+//! The C11 parser renders the card; these guards enforce the verified
+//! list/depth budgets and choose the ChatML vs Llama-3 template.
+
+/// Template selector: 1 = Qwen ChatML, 0 = Llama-3.
+fn rt_card_template_kind(qwen_hint: u32, im_start_hint: u32) -> u32 {
+    if (qwen_hint != 0) { return 1; }
+    if (im_start_hint != 0) { return 1; }
+    return 0;
+}
+
+/// Array length limit for rules / examples / stop sequences.
+fn rt_card_count_ok(count: u64, limit: u64) -> bool {
+    if (count > limit) { return false; }
+    return true;
+}
+
+/// JSON nesting-depth limit (128 levels).
+fn rt_card_depth_ok(depth: u32) -> bool {
+    if (depth > 128) { return false; }
+    return true;
+}
+
+/// Certified strict bound for JSON depth with explicit assumptions.
+fn rt_card_depth_within(depth: u32) -> bool
+    requires { depth >= 0 }
+    requires { depth <= 1000 }
+{
+    if (depth <= 128) { return true; }
+    return false;
+}
+
+/// System-message composition limit: rules and stops are independent arrays
+/// and each stays within the declared 1024-entry budget.
+fn rt_card_system_within(rules: u64, stops: u64) -> bool {
+    if (rules > 1024) { return false; }
+    if (stops > 1024) { return false; }
+    return true;
+}

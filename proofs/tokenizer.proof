@@ -1,0 +1,23 @@
+=== hipatia proof certificate ===
+credit: Aggregat 4 (Chile)
+version: 1.0.0
+logic: E-Graph + Poly-Solver/Sturm + Fourier-Motzkin + Affine-Intervals
+function rt_token_id_valid
+function rt_token_bpe_better
+function rt_token_special_better
+function rt_token_ctx_keep
+  requires: (prompt_len >= 0)
+  requires: (ctx_limit >= 2)
+  step: [Requires/Assume] (prompt_len >= 0)
+  step: [Requires/Assume] (ctx_limit >= 2)
+function rt_token_ctx_drop
+  requires: (prompt_len >= 0)
+  requires: (ctx_limit >= 2)
+  requires: (prompt_len <= 1000000000)
+  requires: (ctx_limit <= 1000000000)
+  step: [Requires/Assume] (prompt_len >= 0)
+  step: [Requires/Assume] (ctx_limit >= 2)
+  step: [Requires/Assume] (prompt_len <= 1000000000)
+  step: [Requires/Assume] (ctx_limit <= 1000000000)
+function rt_token_vocab_ok
+status: VERIFIED (fail-closed)

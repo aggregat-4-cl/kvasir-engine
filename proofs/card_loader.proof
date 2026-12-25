@@ -1,0 +1,14 @@
+=== hipatia proof certificate ===
+credit: Aggregat 4 (Chile)
+version: 1.0.0
+logic: E-Graph + Poly-Solver/Sturm + Fourier-Motzkin + Affine-Intervals
+function rt_card_template_kind
+function rt_card_count_ok
+function rt_card_depth_ok
+function rt_card_depth_within
+  requires: (depth >= 0)
+  requires: (depth <= 1000)
+  step: [Requires/Assume] (depth >= 0)
+  step: [Requires/Assume] (depth <= 1000)
+function rt_card_system_within
+status: VERIFIED (fail-closed)
